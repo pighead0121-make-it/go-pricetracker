@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEMO</title>
+
+  <link rel="icon" type="image/png" href="icon_transparent.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+
+  <meta name="apple-mobile-web-app-title" content="DEMO" />
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=delete,search,person" />
+</head>
+<body>
+  <header class="siteHeader">
+    <div class="container headerInner">
+      <div class="siteBox">
+        <div class="siteImgBox">
+          <img src="icon_transparent.png" alt="icon">
+        </div>
+      </div>
+      <button type="button" id="changeKeyBtn">
+        <span class="material-symbols-outlined">
+          person
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <main class="mainSection">
+    <div class="container">
+      <h1>DEMO</h1>
+      <form id="trackForm">
+        <input
+          type="url"
+          id="urlInput"
+          placeholder="貼上商品網址"
+          required
+        />
+        <button type="submit" id="submitBtn">
+          <span class="material-symbols-outlined">
+            search
+          </span>
+        </button>
+      </form>
+
+      <div class="demo-hints">
+        <span>測試範例（點擊帶入）：</span>
+        <button type="button" class="sample-btn" data-url="https://dummyjson.com/products/1">商品 #1</button>
+        <button type="button" class="sample-btn" data-url="https://dummyjson.com/products/2">商品 #2</button>
+        <button type="button" class="sample-btn" data-url="https://dummyjson.com/products/3">商品 #3</button>
+      </div>
+
+      <div id="status"></div>
+
+      <div class="grid" id="grid">
+        <div class="card">
+          <div>
+            <div class="skeletonBox skeletonImg"></div>
+            <div class="skeletonBox skeletonLine short"></div>
+            <div class="skeletonBox skeletonLine"></div>
+            <div class="skeletonBox skeletonLine price"></div>
+            <div class="skeletonBox skeletonBtn"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <div class="skeletonBox skeletonImg"></div>
+            <div class="skeletonBox skeletonLine short"></div>
+            <div class="skeletonBox skeletonLine"></div>
+            <div class="skeletonBox skeletonLine price"></div>
+            <div class="skeletonBox skeletonBtn"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <div class="skeletonBox skeletonImg"></div>
+            <div class="skeletonBox skeletonLine short"></div>
+            <div class="skeletonBox skeletonLine"></div>
+            <div class="skeletonBox skeletonLine price"></div>
+            <div class="skeletonBox skeletonBtn"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <div class="skeletonBox skeletonImg"></div>
+            <div class="skeletonBox skeletonLine short"></div>
+            <div class="skeletonBox skeletonLine"></div>
+            <div class="skeletonBox skeletonLine price"></div>
+            <div class="skeletonBox skeletonBtn"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="disclaimer">
+    <div class="container">
+      <p>本工具僅供個人學習與價格追蹤參考，所有商品名稱、圖片與價格資訊之版權皆歸原官方網站所有；實際售價與庫存請以官方頁面為準。</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
