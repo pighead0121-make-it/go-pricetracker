@@ -24,7 +24,7 @@ func NewFetcher(client *http.Client) *Fetcher {
 func (f *Fetcher) FetchByURL(ctx context.Context, targetURL string) (*Product, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("new request: %w", err)
+		return nil, fmt.Errorf("%w: %v", ErrInvalidURL, err)
 	}
 
 	resp, err := f.client.Do(req)
@@ -33,8 +33,11 @@ func (f *Fetcher) FetchByURL(ctx context.Context, targetURL string) (*Product, e
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%w: api status 404", ErrProductNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: api status %d", ErrProductNotFound, resp.StatusCode)
+		return nil, fmt.Errorf("%w: api status %d", ErrUpstreamFailed, resp.StatusCode)
 	}
 
 	var raw struct {

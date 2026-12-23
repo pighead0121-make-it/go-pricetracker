@@ -14,6 +14,7 @@ type ProductRepository interface {
 	ListByOwner(ctx context.Context, owner string) ([]Product, error)
 	ListAll(ctx context.Context) ([]Product, error)
 	Delete(ctx context.Context, owner, source, productCode string) error
+	MarkDelisted(ctx context.Context, source, productCode string) error
 }
 
 type PostgresRepo struct {
@@ -55,7 +56,8 @@ func (r *PostgresRepo) Upsert(ctx context.Context, p *Product) error {
 			origin_price = EXCLUDED.origin_price,
 			current_price = EXCLUDED.current_price,
 			image_url = EXCLUDED.image_url,
-			updated_at =NOW();
+			updated_at = NOW(),
+			is_delisted = FALSE;
 	`
 	_, err := r.pool.Exec(ctx, query,
 		p.Owner, p.Source, p.ProductCode, p.TargetURL, p.Name, p.OriginPrice, p.CurrentPrice, p.ImageURL,
@@ -68,18 +70,19 @@ func (r *PostgresRepo) Upsert(ctx context.Context, p *Product) error {
 
 func (r *PostgresRepo) ListByOwner(ctx context.Context, owner string) ([]Product, error) {
 	query := `
-		SELECT owner, source, product_code, target_url, name, origin_price, current_price, image_url
+		SELECT owner, source, product_code, target_url, name, origin_price, current_price, image_url, is_delisted
 		FROM products
 		WHERE owner = $1
-		ORDER BY (current_price < origin_price) DESC;
+		ORDER BY is_delisted ASC, (current_price < origin_price) DESC;
 	`
 	return r.queryProducts(ctx, query, owner)
 }
 
 func (r *PostgresRepo) ListAll(ctx context.Context) ([]Product, error) {
 	query := `
-		SELECT owner, source, product_code, target_url, name, origin_price, current_price, image_url
+		SELECT owner, source, product_code, target_url, name, origin_price, current_price, image_url, is_delisted
 		FROM products
+		WHERE is_delisted = FALSE
 		ORDER BY updated_at DESC;
 	`
 	return r.queryProducts(ctx, query)
@@ -96,7 +99,7 @@ func (r *PostgresRepo) queryProducts(ctx context.Context, query string, args ...
 	for rows.Next() {
 		var p Product
 		if err := rows.Scan(
-			&p.Owner, &p.Source, &p.ProductCode, &p.TargetURL, &p.Name, &p.OriginPrice, &p.CurrentPrice, &p.ImageURL,
+			&p.Owner, &p.Source, &p.ProductCode, &p.TargetURL, &p.Name, &p.OriginPrice, &p.CurrentPrice, &p.ImageURL, &p.IsDelisted,
 		); err != nil {
 			return nil, fmt.Errorf("scan product (%s/%s/%s): %w", p.Owner, p.Source, p.ProductCode, err)
 		}
@@ -113,6 +116,18 @@ func (r *PostgresRepo) Delete(ctx context.Context, owner, source, productCode st
 	}
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("%w: %s/%s/%s", ErrProductNotFound, owner, source, productCode)
+	}
+	return nil
+}
+
+func (r *PostgresRepo) MarkDelisted(ctx context.Context, source, productCode string) error {
+	query := `
+		UPDATE products
+		SET is_delisted = TRUE, updated_at = NOW()
+		WHERE source = $1 AND product_code = $2;
+	`
+	if _, err := r.pool.Exec(ctx, query, source, productCode); err != nil {
+		return fmt.Errorf("mark delisted (%s/%s): %w", source, productCode, err)
 	}
 	return nil
 }

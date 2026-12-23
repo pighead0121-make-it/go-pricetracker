@@ -60,26 +60,30 @@ function render(products) {
   }
 
   products.forEach((p) => {
-    const isSale = p.current_price < p.origin_price;
+    const isDelisted = Boolean(p.is_delisted);
+    const isSale = !isDelisted && p.current_price < p.origin_price;
     const card = document.createElement("div");
-    card.className = "card";
+    card.className = isDelisted ? "card delisted" : "card";
 
     const spaceIdx = p.name.indexOf(" ");
     const category = spaceIdx !== -1 ? p.name.slice(0, spaceIdx) : "";
     const title = spaceIdx !== -1 ? p.name.slice(spaceIdx + 1) : p.name;
 
     card.innerHTML = `
-     <a target="_blank" rel="noopener noreferrer"> 
-      <img/>
-      <div class="sourceAndCategory">
-        <span class="source"></span>
-        ${category ? `<span class="category"></span>` : ""}
-      </div>
-      <h2></h2>
-      <div>
-        <div id="price"class="${isSale ? "onSale" : ""}"></div>
-        ${isSale ? `<span class="origin"></span>` : ""}
-      </div>
+      <a target="_blank" rel="noopener noreferrer">
+        <div class="imgWrap">
+          <img/>
+          ${isDelisted ? `<span class="delistedBadge">已下架</span>` : ""}
+        </div>
+        <div class="sourceAndCategory">
+          <span class="source"></span>
+          ${category ? `<span class="category"></span>` : ""}
+        </div>
+        <h2></h2>
+        <div>
+          <div id="price" class="${isSale ? "onSale" : ""}"></div>
+          ${isSale ? `<span class="origin"></span>` : ""}
+        </div>
       </a>
       <button type="button" class="delBtn">
         <span class="material-symbols-outlined">
@@ -161,7 +165,7 @@ async function deleteItem(source, productCode, btn) {
       const data = await res.json().catch(() => ({}));
       throw new Error(data.error || "刪除失敗");
     }
-    
+
     await loadList();
   } catch (err) {
     statusEl.textContent = err.message;
@@ -177,7 +181,7 @@ document.getElementById("changeKeyBtn").addEventListener("click", () => {
 
 loadList();
 
-document.querySelectorAll(".sample-btn").forEach(btn => {
+document.querySelectorAll(".sample-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const input = document.getElementById("urlInput");
     input.value = btn.dataset.url;

@@ -3,9 +3,9 @@ package main
 import "errors"
 
 var (
-	ErrInvalidURL      = errors.New("invalid product url")
+	ErrInvalidURL      = errors.New("invalid url")
 	ErrProductNotFound = errors.New("product not found")
-	ErrUpstreamFailed  = errors.New("upstream store api failed")
+	ErrUpstreamFailed  = errors.New("upstream failed")
 )
 
 type Product struct {
@@ -17,4 +17,5 @@ type Product struct {
 	OriginPrice  int    `json:"origin_price"`
 	CurrentPrice int    `json:"current_price"`
 	ImageURL     string `json:"image_url"`
+	IsDelisted   bool   `json:"is_delisted"`
 }

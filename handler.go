@@ -32,7 +32,11 @@ func NewAPIServer(listenAddr string, keyToOwner map[string]string, cronSecret st
 func (s *APIServer) Run() error {
 	mux := http.NewServeMux()
 
-	mux.Handle("/", http.FileServer(http.Dir("./public")))
+	fs := http.FileServer(http.Dir("./public"))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		fs.ServeHTTP(w, r)
+	})
 
 	mux.HandleFunc("POST /api/track", s.authUser(s.handleTrack))
 	mux.HandleFunc("GET /api/list", s.authUser(s.handleList))

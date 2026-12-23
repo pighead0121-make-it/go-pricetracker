@@ -25,6 +25,9 @@ services:
       DATABASE_URL: "postgres://postgres:password@db:5432/pricetracker?sslmode=disable"
       USER_KEYS: "demo-key:demo_user,guest-key:guest_user"
       CRON_SECRET: "demo-cron-secret"
+      # Optional: LINE Messaging API push notifications
+      # LINE_CHANNEL_ACCESS_TOKEN: "your-line-channel-access-token"
+      # LINE_OWNER_USERS: "demo_user:Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     depends_on:
       db:
         condition: service_healthy

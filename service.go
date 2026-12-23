@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -15,12 +16,13 @@ type CheckSummary struct {
 }
 
 type TrackerService struct {
-	fetcher PriceFetcher
-	repo    ProductRepository
+	fetcher  PriceFetcher
+	repo     ProductRepository
+	notifier PriceNotifier
 }
 
-func NewTrackerService(f PriceFetcher, r ProductRepository) *TrackerService {
-	return &TrackerService{fetcher: f, repo: r}
+func NewTrackerService(f PriceFetcher, r ProductRepository, n PriceNotifier) *TrackerService {
+	return &TrackerService{fetcher: f, repo: r, notifier: n}
 }
 
 func (s *TrackerService) TrackNewProduct(ctx context.Context, owner, targetURL string) (*Product, error) {
@@ -74,8 +76,16 @@ func (s *TrackerService) CheckAllPrices(ctx context.Context) (*CheckSummary, err
 		sample := records[0]
 		latestP, err := s.fetcher.FetchByURL(ctx, sample.TargetURL)
 		if err != nil {
-			slog.Warn("cron fetch failed", "source", sample.Source, "code", sample.ProductCode, "err", err)
-			summary.Failed++
+			if errors.Is(err, ErrProductNotFound) {
+				slog.Info("product delisted, marking in db", "source", sample.Source, "code", sample.ProductCode)
+				if markErr := s.repo.MarkDelisted(ctx, sample.Source, sample.ProductCode); markErr != nil {
+					slog.Warn("mark delisted failed", "source", sample.Source, "code", sample.ProductCode, "err", markErr)
+					summary.Failed++
+				}
+			} else {
+				slog.Warn("cron fetch failed", "source", sample.Source, "code", sample.ProductCode, "err", err)
+				summary.Failed++
+			}
 		} else {
 			for _, oldRecord := range records {
 				if latestP.CurrentPrice < oldRecord.CurrentPrice {
@@ -88,7 +98,11 @@ func (s *TrackerService) CheckAllPrices(ctx context.Context) (*CheckSummary, err
 						"old_price", oldRecord.CurrentPrice,
 						"new_price", latestP.CurrentPrice,
 					)
-					// TODO: webhook
+					if s.notifier != nil {
+						if err := s.notifier.NotifyPriceDrop(ctx, oldRecord.Owner, latestP, oldRecord.CurrentPrice); err != nil {
+							slog.Error("line notify failed", "owner", oldRecord.Owner, "code", latestP.ProductCode, "err", err)
+						}
+					}
 				}
 
 				updated := *latestP
